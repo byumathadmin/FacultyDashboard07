@@ -1,0 +1,46 @@
+name: Update faculty profiles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-faculty-profiles
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Update faculty website links
+        run: python3 scripts/update_faculty_profiles.py
+
+      - name: Refresh faculty profile pages
+        run: node generate-faculty-websites.js
+
+      - name: Commit changes
+        run: |
+          git add faculty.json faculty-data.js Fac_Website/
+
+          if git diff --cached --quiet; then
+            echo 'Faculty profiles have not changed.'
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update faculty profiles'
+          git push
